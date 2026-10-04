@@ -1,3 +1,7 @@
+# Do Not Use
+
+Project merged to https://github.com/CurbSoftware/desktop-xlets.
+
 # In Panel Workspace Name
 
 In Panel Workspace Name puts every workspace directly on a Cinnamon panel. Each named
