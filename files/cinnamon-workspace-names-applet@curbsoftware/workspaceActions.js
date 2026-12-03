@@ -66,7 +66,8 @@ function _d() {
             },
             getCurrentTime: function () {
                 return global.get_current_time();
-            }
+            },
+            settingsProvider: null
         };
     }
     return _deps;
@@ -89,6 +90,7 @@ function setDependencies(deps) {
  */
 function resetDependencies() {
     _deps = null;
+    _nameSettings = null;
 }
 
 function logError(message, e) {
@@ -321,6 +323,100 @@ function activateWorkspaceByIndex(index) {
 }
 
 /* ------------------------------------------------------------------ *
+ * Workspace reordering
+ * ------------------------------------------------------------------ */
+
+/**
+ * reorderNames:
+ * @names (array): raw workspace-names array
+ * @from (int): source index
+ * @to (int): target index
+ * @count (int): live workspace count
+ *
+ * Returns (array): the names array after moving one workspace name. Missing
+ * entries are padded with empty strings, and trailing empty names are trimmed
+ * the same way Cinnamon's own setWorkspaceName does. This keeps default names
+ * implied instead of turning them into explicit names.
+ *
+ * Pure and headless-testable.
+ */
+function reorderNames(names, from, to, count) {
+    let total = parseInt(count, 10);
+    if (!Number.isFinite(total) || total < 0)
+        total = 0;
+
+    let out = [];
+    for (let i = 0; i < total; i++) {
+        out.push(typeof (names && names[i]) === "string" ? names[i] : "");
+    }
+
+    let source = parseInt(from, 10);
+    let target = parseInt(to, 10);
+    if (!Number.isInteger(source) || !Number.isInteger(target) ||
+        source < 0 || target < 0 || source >= total || target >= total ||
+        source === target)
+        return out;
+
+    let moved = out.splice(source, 1)[0];
+    out.splice(target, 0, moved);
+
+    while (out.length > 0 && out[out.length - 1] === "")
+        out.pop();
+
+    return out;
+}
+
+/**
+ * moveWorkspace:
+ * @from (int): source workspace index
+ * @to (int): target workspace index
+ *
+ * Moves a workspace and keeps its user-facing name attached to it. When the
+ * CurbSoftware core patch exposes Main.reorderWorkspace, that helper owns the
+ * names and stable workspace IDs. Otherwise this falls back to the stock
+ * Meta.WorkspaceManager reorder and reorders the names array directly.
+ *
+ * Returns (boolean): whether the move was requested.
+ */
+function moveWorkspace(from, to) {
+    try {
+        if (!isValidIndex(from) || !isValidIndex(to) || from === to)
+            return false;
+
+        let d = _d();
+        if (d.Main && typeof d.Main.reorderWorkspace === "function")
+            return d.Main.reorderWorkspace(from, to) !== false;
+
+        let wm = d.getWorkspaceManager();
+        if (!wm || typeof wm.reorder_workspace !== "function")
+            return false;
+        let workspace = wm.get_workspace_by_index(from);
+        if (!workspace)
+            return false;
+
+        let names = reorderNames(
+            _getNameSettings().get_strv(WORKSPACE_NAMES_KEY),
+            from, to, wm.n_workspaces);
+
+        wm.reorder_workspace(workspace, to);
+        try {
+            _getNameSettings().set_strv(WORKSPACE_NAMES_KEY, names);
+        } catch (e) {
+            /* Keep names and workspace objects aligned if the write fails. */
+            try {
+                wm.reorder_workspace(workspace, from);
+            } catch (ignored) {
+            }
+            throw e;
+        }
+        return true;
+    } catch (e) {
+        logError("moveWorkspace(" + from + ", " + to + ") failed", e);
+        return false;
+    }
+}
+
+/* ------------------------------------------------------------------ *
  * Workspace-name change notifications
  *
  * The old code watched org.cinnamon "workspace-name-overrides" (value is
@@ -331,8 +427,12 @@ function activateWorkspaceByIndex(index) {
 let _nameSettings = null;
 
 function _getNameSettings() {
-    if (!_nameSettings)
-        _nameSettings = new Gio.Settings({ schema_id: WM_PREFS_SCHEMA });
+    if (!_nameSettings) {
+        let deps = _d();
+        _nameSettings = deps.settingsProvider
+            ? deps.settingsProvider
+            : new Gio.Settings({ schema_id: WM_PREFS_SCHEMA });
+    }
     return _nameSettings;
 }
 

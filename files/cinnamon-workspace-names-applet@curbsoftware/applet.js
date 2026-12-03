@@ -21,6 +21,56 @@ function _(str) {
     return Gettext.dgettext(uuid, str);
 }
 
+const TOOLTIP_GAP = 4;
+
+/* Cinnamon's Tooltip pins its top-left to the pointer and then shifts down by
+ * the cursor size. A bottom panel sends that box off the screen. This places
+ * the box above the button and clamps it to the monitor. */
+function placeTooltipAbove(buttonX, buttonY, buttonWidth, tooltipWidth, tooltipHeight, monitor) {
+    let left = Math.round(buttonX + (buttonWidth - tooltipWidth) / 2);
+    let top = Math.round(buttonY - tooltipHeight - TOOLTIP_GAP);
+    if (!monitor)
+        return [left, top];
+
+    const maxLeft = monitor.x + Math.max(0, monitor.width - tooltipWidth);
+    left = Math.max(monitor.x, Math.min(left, maxLeft));
+    if (top < monitor.y)
+        top = monitor.y;
+    return [left, top];
+}
+
+function WorkspaceNameTooltip(item, text) {
+    this._init(item, text);
+}
+
+WorkspaceNameTooltip.prototype = {
+    __proto__: Tooltips.Tooltip.prototype,
+
+    show: function () {
+        if (this._tooltip.is_finalized())
+            return;
+        if (this._tooltip.get_text() == "" || !this.mousePosition)
+            return;
+
+        const opacity = this._tooltip.get_opacity();
+        this._tooltip.set_opacity(0);
+        this._tooltip.show();
+
+        const [,, tooltipWidth, tooltipHeight] = this._tooltip.get_preferred_size();
+        const [buttonX, buttonY] = this.item.get_transformed_position();
+        const [buttonWidth] = this.item.get_transformed_size();
+        const monitor = Main.layoutManager.findMonitorForActor(this.item) ||
+            Main.layoutManager.primaryMonitor;
+        const [left, top] = placeTooltipAbove(
+            buttonX, buttonY, buttonWidth, tooltipWidth, tooltipHeight, monitor);
+
+        this._tooltip.set_position(left, top);
+        this._tooltip.set_opacity(opacity);
+        this._tooltip.raise_top();
+        this.visible = true;
+    }
+};
+
 let WorkspaceActions = null;
 let RenameDialog = null;
 
@@ -118,7 +168,7 @@ WorkspaceNamesApplet.prototype = {
         this._applet_context_menu.addMenuItem(expo);
 
         this._addMenuItem = new PopupMenu.PopupIconMenuItem(
-            _("Add workspace"), "xsi-list-add", St.IconType.SYMBOLIC);
+            _("Add a new workspace"), "xsi-list-add", St.IconType.SYMBOLIC);
         this._addMenuItem.connect("activate", this._onAddWorkspace.bind(this));
         this._applet_context_menu.addMenuItem(this._addMenuItem);
 
@@ -130,7 +180,7 @@ WorkspaceNamesApplet.prototype = {
         this._applet_context_menu.addMenuItem(this._renameMenuItem);
 
         this._removeMenuItem = new PopupMenu.PopupIconMenuItem(
-            _("Remove current workspace"), "xsi-list-remove", St.IconType.SYMBOLIC);
+            _("Remove the current workspace"), "xsi-list-remove", St.IconType.SYMBOLIC);
         this._removeMenuItem.connect("activate", () => {
             this._onRemoveWorkspace(WorkspaceActions.getActiveWorkspaceIndex());
         });
@@ -169,11 +219,16 @@ WorkspaceNamesApplet.prototype = {
         /* Workspace buttons own primary clicks. */
     },
 
-    _onWorkspaceButtonPress: function (button, event) {
-        /* Right click on a workspace button renames that workspace and must
-         * not fall through to the applet menu. */
-        if (event.get_button() !== 3) return false;
-        this._onRenameWorkspace(button.index);
+    _onWorkspaceButtonPress: function (actor, event) {
+        /* The buttons fill the applet, so the applet actor never sees the
+         * press. Right click opens the applet menu, as the Workspace switcher
+         * does. Stop the event here so the actor does not toggle it shut.
+         * Rename stays a menu item and does not open on the press itself. */
+        if (event.get_button() !== 3)
+            return false;
+        if (this._applet_context_menu &&
+            this._applet_context_menu._getMenuItems().length > 0)
+            this._applet_context_menu.toggle();
         return true;
     },
 
@@ -299,8 +354,6 @@ WorkspaceNamesApplet.prototype = {
         label.set_style("max-width: " + this._buttonMetrics.labelWidth + "px;");
         button.set_child(label);
         button.connect("clicked", () => WorkspaceActions.activateWorkspaceByIndex(index));
-        button.connect("button-press-event", (actor, event) =>
-            this._onWorkspaceButtonPress(actor, event));
 
         const vertical = this.orientation === St.Side.LEFT || this.orientation === St.Side.RIGHT;
         if (vertical) {
@@ -312,7 +365,9 @@ WorkspaceNamesApplet.prototype = {
                 this._buttonMetrics.labelWidth + 10));
         }
 
-        const tooltip = new Tooltips.Tooltip(button, name);
+        const tooltip = new WorkspaceNameTooltip(button, name);
+        button.connect("button-press-event", (actor, event) =>
+            this._onWorkspaceButtonPress(actor, event));
         this.actor.add_actor(button);
         this.buttons.push(button);
         this._workspaceItems.push({ actor: button, tooltip: tooltip });
@@ -331,7 +386,9 @@ WorkspaceNamesApplet.prototype = {
             icon_size: Math.max(12, Math.min(18, this._panelHeight - 12))
         }));
         button.connect("clicked", this._onAddWorkspace.bind(this));
-        const tooltip = new Tooltips.Tooltip(button, _("Add workspace"));
+        const tooltip = new WorkspaceNameTooltip(button, _("Add workspace"));
+        button.connect("button-press-event", (actor, event) =>
+            this._onWorkspaceButtonPress(actor, event));
         this.actor.add_actor(button);
         this._workspaceItems.push({ actor: button, tooltip: tooltip });
     },
