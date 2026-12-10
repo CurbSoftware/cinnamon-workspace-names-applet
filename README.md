@@ -22,6 +22,7 @@ The settings window:
 - Optional trailing add button
 - Disabled, normal, or reversed scroll switching
 - Expo, add, rename, and remove actions in the standard applet menu
+- Rename any workspace from the menu, not just the active one
 - Live updates after workspace add, remove, reorder, rename, or switch
 
 ## Settings

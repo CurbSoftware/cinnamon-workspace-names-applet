@@ -172,11 +172,8 @@ WorkspaceNamesApplet.prototype = {
         this._addMenuItem.connect("activate", this._onAddWorkspace.bind(this));
         this._applet_context_menu.addMenuItem(this._addMenuItem);
 
-        this._renameMenuItem = new PopupMenu.PopupIconMenuItem(
-            _("Rename current workspace"), "edit-rename-symbolic", St.IconType.SYMBOLIC);
-        this._renameMenuItem.connect("activate", () => {
-            this._onRenameWorkspace(WorkspaceActions.getActiveWorkspaceIndex());
-        });
+        this._renameMenuItem = new PopupMenu.PopupSubMenuMenuItem(
+            _("Rename workspace"));
         this._applet_context_menu.addMenuItem(this._renameMenuItem);
 
         this._removeMenuItem = new PopupMenu.PopupIconMenuItem(
@@ -185,6 +182,8 @@ WorkspaceNamesApplet.prototype = {
             this._onRemoveWorkspace(WorkspaceActions.getActiveWorkspaceIndex());
         });
         this._applet_context_menu.addMenuItem(this._removeMenuItem);
+
+        this._refreshContextMenu();
     },
 
     _onEditingChanged: function () {
@@ -198,6 +197,17 @@ WorkspaceNamesApplet.prototype = {
         this._addMenuItem.setSensitive(!!this.enableEditing && WorkspaceActions.canAdd());
         this._renameMenuItem.setSensitive(!!this.enableEditing);
         this._removeMenuItem.setSensitive(!!this.enableEditing && WorkspaceActions.canRemove());
+
+        if (this._renameMenuItem.menu.isOpen)
+            this._renameMenuItem.menu.close(false);
+        this._renameMenuItem.menu.removeAll();
+        const count = WorkspaceActions.getWorkspaceCount();
+        for (let index = 0; index < count; index++) {
+            this._renameMenuItem.menu.addAction(
+                _("Workspace %d: %s").format(index + 1,
+                    WorkspaceActions.getWorkspaceName(index)),
+                () => this._onRenameWorkspace(index));
+        }
     },
 
     on_orientation_changed: function (orientation) {

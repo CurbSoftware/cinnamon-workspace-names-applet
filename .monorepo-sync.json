@@ -1,10 +1,10 @@
 {
   "generator": "dev-tools/sync-spice-project.py",
   "managed_files": {
-    "README.md": "d589981e8115201ad71d09757ccf955b9aeb351aadca613651d9f04d443a2362",
-    "files/cinnamon-workspace-names-applet@curbsoftware/applet.js": "e05804121b96d7a6fcdf716a23168eb34c75839605d1062d97547d66b7032294",
+    "README.md": "420ddc81906aa4f43dd216042c1d53bd723cbc1c023f4e5df756e6f71aa4a97d",
+    "files/cinnamon-workspace-names-applet@curbsoftware/applet.js": "676d10cfdfae6bc3b70e6f00cacde74c71fb66d01349e405c7f266c74b668d7a",
     "files/cinnamon-workspace-names-applet@curbsoftware/icon.png": "65b6addc673a17bd716111c2cc3ed859d6373e94e6acd7e87b18fee942f87c49",
-    "files/cinnamon-workspace-names-applet@curbsoftware/metadata.json": "9616d6182e759cd09a98ae6c887682c468307509429ea874526e2fd9b6327514",
+    "files/cinnamon-workspace-names-applet@curbsoftware/metadata.json": "a3f544797420947c26ca4ee4b628a09ae2ab774be1ff685e2350b9bea7f378fb",
     "files/cinnamon-workspace-names-applet@curbsoftware/po/ca.po": "7cb396cc934f6721c4c8c9cca9ef144d6f101d71abb4b05b7c3b5733c414efcd",
     "files/cinnamon-workspace-names-applet@curbsoftware/po/cinnamon-workspace-names-applet@curbsoftware.pot": "48b5b303f9ce7719b1cf8fdec6dc767bc91639d1f781aa169bb869c0ec748ace",
     "files/cinnamon-workspace-names-applet@curbsoftware/po/da.po": "2fabcc426fb6038beab375589c0153d5dda27cae1e5e85522693dfb2ebb6fdf3",
@@ -34,7 +34,7 @@
   "schema": 1,
   "source_directory": "cinnamon-workspace-names-applet@curbsoftware",
   "source_repository": "CurbSoftware/cinnamon-monorepo",
-  "source_revision": "cbe75639d493c7bd42b1edb921db9108a49c2201",
+  "source_revision": "607d7fa25eb7f69f7532ac5b38ad032e47d2c16c",
   "source_worktree_dirty": false,
   "spice": {
     "alias": "workspace-names",
